@@ -115,7 +115,9 @@ export class AuthComponent {
       .subscribe({
         next: () => {
           this.form.reset();
-          void this.router.navigateByUrl('/');
+          void this.router.navigateByUrl(
+            this.params().get('returnTo') === '/orders' ? '/orders' : '/',
+          );
         },
         error: (error: unknown) => this.serverError.set(this.errorMessage(error)),
       });

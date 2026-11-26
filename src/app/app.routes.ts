@@ -2,6 +2,36 @@ import { Routes } from '@angular/router';
 
 export const routes: Routes = [
   {
+    path: 'orders',
+    title: 'Мои заказы — Pokubuy',
+    loadComponent: () =>
+      import('./components/order-history/order-history.component').then(
+        (m) => m.OrderHistoryComponent,
+      ),
+  },
+  {
+    path: 'seller/new',
+    title: 'Добавить услугу — Pokubuy',
+    loadComponent: () =>
+      import('./components/seller/offer-editor/offer-editor.component').then(
+        (m) => m.OfferEditorComponent,
+      ),
+  },
+  {
+    path: 'seller/:id/edit',
+    title: 'Изменить услугу — Pokubuy',
+    loadComponent: () =>
+      import('./components/seller/offer-editor/offer-editor.component').then(
+        (m) => m.OfferEditorComponent,
+      ),
+  },
+  {
+    path: 'seller',
+    title: 'Мои услуги — Pokubuy',
+    loadComponent: () =>
+      import('./components/seller/seller.component').then((m) => m.SellerComponent),
+  },
+  {
     path: 'auth',
     pathMatch: 'full',
     redirectTo: 'auth/login',

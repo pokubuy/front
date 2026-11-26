@@ -1,0 +1,73 @@
+@use '../../../../style/variables' as v;
+
+:host {
+  flex: 0 0 auto;
+}
+details {
+  position: relative;
+}
+summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: 8px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  &::-webkit-details-marker {
+    display: none;
+  }
+  &:focus-visible {
+    outline: 3px solid v.$green;
+    outline-offset: 3px;
+  }
+  span {
+    max-width: v.$header-account-name-width;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  app-icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+details[open] summary app-icon {
+  transform: rotate(180deg);
+}
+nav {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  right: 0;
+  width: max-content;
+  min-width: 176px;
+  padding: 5px;
+  border: 1px solid v.$line;
+  border-radius: 12px;
+  background: v.$surface;
+  box-shadow: 0 6px 18px rgba(v.$ink, 0.1);
+}
+a,
+button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 0.875rem;
+  &:hover,
+  &:focus-visible {
+    background: v.$canvas;
+  }
+  app-icon {
+    width: 18px;
+    height: 18px;
+  }
+}

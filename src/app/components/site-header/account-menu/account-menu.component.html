@@ -1,0 +1,15 @@
+<details #disclosure (keydown.escape)="disclosure.open = false; trigger.focus()">
+  <summary #trigger [title]="session.displayName()">
+    <span>{{ session.displayName() }}</span>
+    <app-icon name="chevron" />
+  </summary>
+  <nav aria-label="Меню аккаунта">
+    <a routerLink="/orders" (click)="disclosure.open = false"><app-icon name="bag" />Мои заказы</a>
+    @if (session.isSeller()) {
+      <a routerLink="/seller" (click)="disclosure.open = false"
+        ><app-icon name="user" />Профиль продавца</a
+      >
+    }
+    <button type="button" (click)="session.clear()"><app-icon name="logout" />Выход</button>
+  </nav>
+</details>

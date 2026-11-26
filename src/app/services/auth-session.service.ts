@@ -17,8 +17,14 @@ export class AuthSessionService {
   private renewal: Observable<string> | null = null;
   readonly accessToken = computed(() => this.tokens()?.accessToken ?? null);
   readonly authenticated = computed(() => this.tokens() !== null);
+  private readonly claims = computed(() => this.readClaims(this.accessToken() ?? ''));
+  readonly isSeller = computed(() => this.claims()?.roles.includes('SELLER') ?? false);
+  readonly accountId = computed(() => {
+    const claims = this.claims();
+    return claims?.sub || claims?.preferred_username || claims?.email || null;
+  });
   readonly displayName = computed(() => {
-    const claims = this.readClaims(this.accessToken() ?? '');
+    const claims = this.claims();
     return claims?.preferred_username || claims?.email || 'Мой аккаунт';
   });
 
@@ -63,7 +69,7 @@ export class AuthSessionService {
   }
 
   expiresSoon(): boolean {
-    const claims = this.readClaims(this.accessToken() ?? '');
+    const claims = this.claims();
     return !claims || claims.exp * 1000 <= Date.now() + 30_000;
   }
 
@@ -128,8 +134,16 @@ export class AuthSessionService {
         !Number.isFinite(value.exp)
       )
         return null;
+      const realm = 'realm_access' in value ? value.realm_access : null;
+      const roles = realm && typeof realm === 'object' && 'roles' in realm ? realm.roles : null;
       return {
+        roles: Array.isArray(roles)
+          ? roles
+              .filter((role): role is string => typeof role === 'string')
+              .map((role) => role.toUpperCase())
+          : [],
         exp: value.exp,
+        sub: 'sub' in value && typeof value.sub === 'string' ? value.sub : undefined,
         preferred_username:
           'preferred_username' in value && typeof value.preferred_username === 'string'
             ? value.preferred_username

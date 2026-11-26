@@ -1,0 +1,47 @@
+<app-site-header [catalogTools]="false" />
+<main id="main" class="container">
+  <h1>Мои заказы</h1>
+  @if (!session.authenticated()) {
+    <div class="state">
+      <p>Войдите, чтобы посмотреть свои покупки.</p>
+      <a class="primary-button" routerLink="/auth/login" [queryParams]="{ returnTo: '/orders' }"
+        >Войти</a
+      >
+    </div>
+  } @else if (orders(); as purchases) {
+    @if (purchases.length) {
+      <ol class="orders" aria-label="Покупки от новых к старым">
+        @for (order of purchases; track order.id) {
+          <li>
+            <span class="cover"><img [ngSrc]="order.image" fill alt="" /></span>
+            <div class="details">
+              <time [attr.datetime]="order.orderedAt">{{
+                order.orderedAt | date: 'd MMMM y' : 'UTC' : 'ru'
+              }}</time>
+              <h2>
+                <a routerLink="/" [queryParams]="{ offer: order.offerId }">{{
+                  order.offerTitle
+                }}</a>
+              </h2>
+              <p class="seller">Продавец · {{ order.sellerName }}</p>
+            </div>
+            <span class="status" [attr.data-status]="order.status">{{
+              statusLabels[order.status]
+            }}</span>
+            <strong class="total">{{
+              order.total | currency: 'RUB' : 'symbol' : '1.0-2' : 'ru'
+            }}</strong>
+          </li>
+        }
+      </ol>
+    } @else {
+      <div class="state">
+        <p>У вас пока нет заказов.</p>
+        <a class="primary-button" routerLink="/" fragment="catalog">Перейти в каталог</a>
+      </div>
+    }
+  } @else {
+    <p class="state" role="status">Загружаем заказы…</p>
+  }
+</main>
+<app-site-footer />

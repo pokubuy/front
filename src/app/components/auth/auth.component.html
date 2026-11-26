@@ -18,6 +18,7 @@
       <nav class="auth-tabs" aria-label="Вход и регистрация">
         <a
           [routerLink]="pending() ? null : '/auth/login'"
+          queryParamsHandling="preserve"
           [class.active]="!registration()"
           [attr.aria-current]="!registration() ? 'page' : null"
           [attr.aria-disabled]="pending()"
@@ -26,6 +27,7 @@
         >
         <a
           [routerLink]="pending() ? null : '/auth/register'"
+          queryParamsHandling="preserve"
           [class.active]="registration()"
           [attr.aria-current]="registration() ? 'page' : null"
           [attr.aria-disabled]="pending()"
@@ -168,6 +170,7 @@
         {{ registration() ? 'Уже с нами?' : 'Впервые на Pokubuy?' }}
         <a
           [routerLink]="pending() ? null : registration() ? '/auth/login' : '/auth/register'"
+          queryParamsHandling="preserve"
           [attr.aria-disabled]="pending()"
           (click)="pending() && $event.preventDefault()"
           >{{ registration() ? 'Войти' : 'Создать аккаунт' }}</a

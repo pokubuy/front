@@ -4,6 +4,7 @@ import { Category } from '../models/catalog/category.model';
 import { CatalogPage } from '../models/catalog/catalog-page.model';
 import { CatalogQuery } from '../models/catalog/catalog-query.model';
 import { Offer } from '../models/catalog/offer.model';
+import { Subcategory } from '../models/catalog/subcategory.model';
 
 // Vocabulary for the generator, not hand-authored offer/seller fixtures.
 const taxonomy = [
@@ -109,6 +110,17 @@ export class CatalogService {
       }
     });
     return of({ items: matches.slice(0, Math.max(0, query.limit ?? 12)), total: matches.length });
+  }
+
+  getSubcategories(categoryId: string): Observable<readonly Subcategory[]> {
+    const category = taxonomy.find((item) => item.id === categoryId);
+    return of(
+      category?.platforms.map((name, index) => ({
+        id: `${category.id}-${index + 1}`,
+        categoryId,
+        name,
+      })) ?? [],
+    );
   }
 
   getOffer(id: string): Observable<Offer | undefined> {

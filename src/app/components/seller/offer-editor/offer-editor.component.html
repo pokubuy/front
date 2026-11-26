@@ -1,0 +1,190 @@
+<app-site-header [catalogTools]="false" />
+<main id="main" class="container editor">
+  <a class="back-link" routerLink="/seller">Мои услуги</a>
+  <header class="page-heading">
+    <p class="eyebrow">Кабинет продавца</p>
+    <h1>{{ offerId() ? 'Изменить услугу' : 'Добавить услугу' }}</h1>
+    <p>Расскажите о предложении и укажите условия выполнения.</p>
+  </header>
+
+  @if (loading()) {
+    <p role="status" class="message-panel">Загружаем услугу…</p>
+  } @else if (notFound()) {
+    <section class="message-panel">
+      <h2>Услуга не найдена</h2>
+      <p>{{ error() || 'Проверьте ссылку или выберите услугу в своём кабинете.' }}</p>
+      <a class="secondary-button" routerLink="/seller">К моим услугам</a>
+    </section>
+  } @else {
+    <form #editorForm class="editor-grid" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <section class="panel fields-panel" aria-labelledby="details-title">
+        <h2 id="details-title">Об услуге</h2>
+        <div class="field">
+          <label for="offer-title">Название</label>
+          <input
+            id="offer-title"
+            type="text"
+            formControlName="title"
+            maxlength="120"
+            placeholder="Например, помощь с настройкой сервера"
+            required
+            [attr.aria-invalid]="!!fieldError('title')"
+            aria-describedby="title-error"
+          />
+          <p id="title-error" class="field-error" aria-live="polite">{{ fieldError('title') }}</p>
+        </div>
+        <div class="field">
+          <label for="offer-description">Описание</label>
+          <textarea
+            id="offer-description"
+            formControlName="description"
+            rows="6"
+            maxlength="5000"
+            placeholder="Что входит в услугу и что понадобится от покупателя"
+            required
+            [attr.aria-invalid]="!!fieldError('description')"
+            aria-describedby="description-error"
+          ></textarea>
+          <p id="description-error" class="field-error" aria-live="polite">
+            {{ fieldError('description') }}
+          </p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="offer-category">Категория</label>
+            <div class="select-wrap">
+              <select
+                id="offer-category"
+                formControlName="categoryId"
+                (change)="form.controls.subcategoryId.setValue('')"
+                required
+                [attr.aria-invalid]="!!fieldError('categoryId')"
+                aria-describedby="category-error"
+              >
+                <option value="">Выберите категорию</option>
+                @for (category of categories(); track category.id) {
+                  <option [value]="category.id">{{ category.name }}</option>
+                }</select
+              ><app-icon name="chevron" />
+            </div>
+            <p id="category-error" class="field-error" aria-live="polite">
+              {{ fieldError('categoryId') }}
+            </p>
+          </div>
+          <div class="field">
+            <label for="offer-subcategory">Подкатегория</label>
+            <div class="select-wrap">
+              <select
+                id="offer-subcategory"
+                formControlName="subcategoryId"
+                required
+                [attr.aria-invalid]="!!fieldError('subcategoryId')"
+                aria-describedby="subcategory-error"
+              >
+                <option value="">
+                  {{
+                    subcategories().length ? 'Выберите подкатегорию' : 'Сначала выберите категорию'
+                  }}
+                </option>
+                @for (subcategory of subcategories(); track subcategory.id) {
+                  <option [value]="subcategory.id">{{ subcategory.name }}</option>
+                }</select
+              ><app-icon name="chevron" />
+            </div>
+            <p id="subcategory-error" class="field-error" aria-live="polite">
+              {{ fieldError('subcategoryId') }}
+            </p>
+          </div>
+        </div>
+
+        <h2 class="terms-title">Условия</h2>
+        <div class="field-row">
+          <div class="field">
+            <label for="offer-price">Цена, ₽</label>
+            <input
+              id="offer-price"
+              type="number"
+              formControlName="price"
+              min="0.01"
+              max="10000000"
+              step="0.01"
+              inputmode="decimal"
+              placeholder="0,00"
+              required
+              [attr.aria-invalid]="!!fieldError('price')"
+              aria-describedby="price-error"
+            />
+            <p id="price-error" class="field-error" aria-live="polite">{{ fieldError('price') }}</p>
+          </div>
+          <div class="field">
+            <label for="offer-quantity">Количество, шт.</label>
+            <input
+              id="offer-quantity"
+              type="number"
+              formControlName="quantity"
+              min="1"
+              max="1000000"
+              step="1"
+              inputmode="numeric"
+              required
+              [attr.aria-invalid]="!!fieldError('quantity')"
+              aria-describedby="quantity-error"
+            />
+            <p id="quantity-error" class="field-error" aria-live="polite">
+              {{ fieldError('quantity') }}
+            </p>
+          </div>
+        </div>
+        <div class="field delivery-field">
+          <label for="offer-delivery">Срок выполнения, мин.</label>
+          <input
+            id="offer-delivery"
+            type="number"
+            formControlName="deliveryMinutes"
+            min="1"
+            max="525600"
+            step="1"
+            inputmode="numeric"
+            required
+            [attr.aria-invalid]="!!fieldError('deliveryMinutes')"
+            aria-describedby="delivery-hint delivery-error"
+          />
+          <p id="delivery-hint" class="field-hint">Сколько времени потребуется на выполнение услуги.</p>
+          <p id="delivery-error" class="field-error" aria-live="polite">
+            {{ fieldError('deliveryMinutes') }}
+          </p>
+        </div>
+      </section>
+
+      <aside class="panel images-panel" aria-labelledby="images-title">
+        <h2 id="images-title">Изображения</h2>
+        <p class="panel-description">Первое изображение станет обложкой услуги.</p>
+        <app-offer-images
+          [(images)]="images"
+          [disabled]="pending()"
+          (busyChange)="imagePending.set($event)"
+        />
+        <p class="image-hint">Если не добавлять фото, используем обложку категории.</p>
+      </aside>
+
+      <div class="form-actions">
+        @if (error()) {
+          <p class="save-error" role="alert">{{ error() }}</p>
+        }
+        <button class="primary-button" type="submit" [disabled]="pending() || imagePending()">
+          {{
+            pending()
+              ? 'Сохраняем…'
+              : imagePending()
+                ? 'Обрабатываем изображения…'
+                : offerId()
+                  ? 'Сохранить изменения'
+                  : 'Добавить услугу'
+          }}
+        </button>
+        <a class="secondary-button" routerLink="/seller">Отмена</a>
+      </div>
+    </form>
+  }
+</main>
+<app-site-footer />

@@ -1,0 +1,118 @@
+@use '../../../style/variables' as v;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+main {
+  flex: 1;
+  padding-block: 44px 64px;
+}
+h1 {
+  margin-bottom: 24px;
+  font-size: 2rem;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+.orders,
+.state {
+  border: 1px solid v.$line;
+  border-radius: v.$radius;
+  background: v.$surface;
+}
+.orders {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto minmax(6rem, auto);
+  align-items: center;
+  gap: 20px;
+  padding: 20px 24px;
+  & + li {
+    border-top: 1px solid v.$line;
+  }
+}
+.cover {
+  position: relative;
+  display: block;
+  width: 76px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.cover img {
+  object-fit: cover;
+  object-position: 75% center;
+}
+time,
+.seller {
+  color: v.$muted;
+  font-size: 0.8125rem;
+}
+h2 {
+  margin-block: 3px;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+h2 a:hover {
+  color: v.$green;
+  text-decoration: underline;
+}
+.details {
+  overflow-wrap: anywhere;
+}
+.status {
+  justify-self: start;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: v.$canvas;
+  font-size: 0.8125rem;
+  &[data-status='completed'],
+  &[data-status='paid'] {
+    background: v.$accent-soft;
+    color: v.$green;
+  }
+  &[data-status='disputed'] {
+    background: v.$error-soft;
+    color: v.$error;
+  }
+}
+.total {
+  text-align: right;
+  white-space: nowrap;
+}
+.state {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+  padding: 56px 20px;
+}
+@media (max-width: v.$mobile) {
+  main {
+    padding-block: 28px 40px;
+  }
+  h1 {
+    font-size: 1.625rem;
+  }
+  li {
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 18px 14px;
+  }
+  .cover {
+    align-self: start;
+    width: 52px;
+    height: 52px;
+  }
+  .details {
+    grid-column: 2 / -1;
+  }
+  .status {
+    grid-column: 1 / 3;
+  }
+}

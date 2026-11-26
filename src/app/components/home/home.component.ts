@@ -1,5 +1,15 @@
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { switchMap } from 'rxjs';
 import { CatalogService } from '../../services/catalog.service';
 import { CatalogQuery, CatalogSort } from '../../models/catalog/catalog-query.model';
@@ -30,6 +40,8 @@ import { CategoriesComponent } from './categories/categories.component';
   styleUrl: './home.component.scss',
 })
 export class HomeComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly catalog = inject(CatalogService);
   private readonly preview = viewChild(OfferPreviewComponent);
   private readonly catalogSection = viewChild<ElementRef<HTMLElement>>('catalogSection');
@@ -60,6 +72,19 @@ export class HomeComponent {
         : (this.categories().find((category) => category.id === this.categoryId())?.name ??
           'Найди то самое'),
   );
+  constructor() {
+    afterNextRender(() => {
+      const id = this.route.snapshot.queryParamMap.get('offer');
+      if (id) {
+        this.catalog
+          .getOffer(id)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((offer) => {
+            if (offer) this.openOffer(offer);
+          });
+      }
+    });
+  }
   protected setSearch(value: string): void {
     this.search.set(value);
     this.limit.set(12);

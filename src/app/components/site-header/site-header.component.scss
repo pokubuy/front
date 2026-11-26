@@ -39,6 +39,9 @@ nav {
   font-weight: 800;
   margin-right: 18px;
 }
+.account-layout .brand {
+  margin-right: auto;
+}
 .brand-mark {
   display: inline-flex;
   align-items: center;
@@ -130,27 +133,6 @@ nav {
     font-weight: 400;
   }
 }
-.account {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 8px;
-  min-width: 0;
-}
-.account-name {
-  max-width: v.$header-account-name-width;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-.logout {
-  border: 0;
-  &:hover {
-    background: v.$canvas;
-  }
-}
 @media (max-width: v.$compact) {
   .main-bar {
     gap: 10px;
@@ -173,7 +155,7 @@ nav {
   .login {
     order: 3;
   }
-  .account {
+  app-account-menu {
     order: 3;
   }
 }
@@ -204,7 +186,7 @@ nav {
   .search kbd {
     display: none;
   }
-  .account {
+  app-account-menu {
     margin-left: auto;
   }
 }
