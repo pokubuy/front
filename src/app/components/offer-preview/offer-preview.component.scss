@@ -56,11 +56,24 @@
   right: 16px;
   top: 16px;
 }
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 12px;
+  > button {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  app-icon {
+    flex-shrink: 0;
+  }
+}
 @media (max-width: v.$mobile) {
   .offer-dialog {
     padding: 23px;
   }
-}
-.order-button {
-  margin-top: 16px;
+  .dialog-actions {
+    flex-direction: column;
+  }
 }

@@ -32,13 +32,27 @@
         </dd>
       </div>
     </dl>
-    <button
-      class="secondary-button"
-      [attr.aria-pressed]="favorite()"
-      (click)="favoriteToggle.emit(offer.id)"
-    >
-      <app-icon name="heart" />{{ favorite() ? 'Убрать из избранного' : 'В избранное' }}
-    </button>
+    <div class="dialog-actions">
+      <button
+        type="button"
+        class="secondary-button"
+        [attr.aria-pressed]="favorite()"
+        (click)="favoriteToggle.emit(offer.id)"
+      >
+        <app-icon name="heart" />{{ favorite() ? 'Убрать из избранного' : 'В избранное' }}
+      </button>
+      @if (offer.sellerId !== session.accountId() && offer.quantityAvailable > 0) {
+        <button type="button" class="primary-button" [disabled]="pending()" (click)="createOrder()">
+          {{
+            pending()
+              ? 'Создаём заказ…'
+              : session.authenticated()
+                ? 'Оформить заказ'
+                : 'Войти и заказать'
+          }}
+        </button>
+      }
+    </div>
     @if (error()) {
       <p class="preview-note" role="alert">{{ error() }}</p>
     }
@@ -47,15 +61,6 @@
     } @else if (offer.quantityAvailable <= 0) {
       <p class="preview-note">Предложения закончились.</p>
     } @else {
-      <button class="primary-button order-button" [disabled]="pending()" (click)="createOrder()">
-        {{
-          pending()
-            ? 'Создаём заказ…'
-            : session.authenticated()
-              ? 'Оформить заказ'
-              : 'Войти и заказать'
-        }}
-      </button>
       <p class="preview-note">Оплата доступна в разделе «Мои заказы» после оформления.</p>
     }
   }

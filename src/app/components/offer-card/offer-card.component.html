@@ -1,10 +1,11 @@
 <article class="card">
-  <div class="cover">
-    <button
-      class="cover-link"
-      (click)="openOffer.emit(offer())"
-      [attr.aria-label]="'Подробнее: ' + offer().title"
-    >
+  <a
+    class="card-link"
+    [href]="'/?offer=' + offer().id"
+    (click)="open($event)"
+    [attr.aria-label]="'Подробнее: ' + offer().title"
+  >
+    <div class="cover">
       @if (priority()) {
         <img [ngSrc]="offer().image" width="400" height="240" priority alt="" />
       } @else {
@@ -12,30 +13,31 @@
       }
       <span class="cover-caption">{{ offer().categoryName }}</span>
       <span class="cover-note">DIGITAL COLLECTION</span>
-    </button>
-    <span class="delivery"><app-icon name="clock" />{{ offer().executionDays }} дн.</span>
-    <button
-      class="favorite"
-      [class.selected]="favorite()"
-      [attr.aria-pressed]="favorite()"
-      [attr.aria-label]="(favorite() ? 'Убрать из избранного: ' : 'В избранное: ') + offer().title"
-      (click)="favoriteToggle.emit(offer().id)"
-    >
-      <app-icon name="heart" />
-    </button>
-  </div>
-  <div class="content">
-    <div class="seller">
-      <span class="avatar">{{ offer().sellerName.slice(0, 2).toUpperCase() }}</span>
-      <span>{{ offer().sellerName }}</span>
+      <span class="delivery"><app-icon name="clock" />{{ offer().executionDays }} дн.</span>
     </div>
-    <h3>
-      <button (click)="openOffer.emit(offer())">{{ offer().title }}</button>
-    </h3>
-    <div class="card-bottom">
-      <strong>{{
-        offer().price | currency: offer().currency : 'symbol' : '1.0-2' : 'ru'
-      }}</strong><span>за предложение</span>
+    <div class="content">
+      <div class="seller">
+        <span class="avatar">{{ offer().sellerName.slice(0, 2).toUpperCase() }}</span>
+        <span>{{ offer().sellerName }}</span>
+      </div>
+      <h3>
+        {{ offer().title }}
+      </h3>
+      <div class="card-bottom">
+        <strong>{{
+          offer().price | currency: offer().currency : 'symbol' : '1.0-2' : 'ru'
+        }}</strong><span>за предложение</span>
+      </div>
     </div>
-  </div>
+  </a>
+  <button
+    type="button"
+    class="favorite"
+    [class.selected]="favorite()"
+    [attr.aria-pressed]="favorite()"
+    [attr.aria-label]="(favorite() ? 'Убрать из избранного: ' : 'В избранное: ') + offer().title"
+    (click)="favoriteToggle.emit(offer().id)"
+  >
+    <app-icon name="heart" />
+  </button>
 </article>

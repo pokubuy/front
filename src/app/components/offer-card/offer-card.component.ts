@@ -15,4 +15,11 @@ export class OfferCardComponent {
   readonly priority = input(false);
   readonly favoriteToggle = output<string>();
   readonly openOffer = output<Offer>();
+
+  protected open(event: MouseEvent): void {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    this.openOffer.emit(this.offer());
+  }
 }
