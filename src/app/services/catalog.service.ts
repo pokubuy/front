@@ -1,169 +1,154 @@
-import { Service } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { inject, Service } from '@angular/core';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import {
+  catchError,
+  EMPTY,
+  expand,
+  forkJoin,
+  map,
+  Observable,
+  of,
+  reduce,
+  shareReplay,
+  switchMap,
+  throwError,
+  timeout,
+} from 'rxjs';
+import { environment } from '../../environments/environment';
 import { Category } from '../models/catalog/category.model';
 import { CatalogPage } from '../models/catalog/catalog-page.model';
 import { CatalogQuery } from '../models/catalog/catalog-query.model';
-import { Offer } from '../models/catalog/offer.model';
-import { Subcategory } from '../models/catalog/subcategory.model';
-
-// Vocabulary for the generator, not hand-authored offer/seller fixtures.
-const taxonomy = [
-  {
-    id: 'top-ups',
-    name: 'Пополнение',
-    icon: 'bolt',
-    action: 'Пополнение баланса',
-    platforms: ['Steam', 'PlayStation', 'Xbox'],
-  },
-  {
-    id: 'subscriptions',
-    name: 'Подписки',
-    icon: 'sparkles',
-    action: 'Подписка',
-    platforms: ['Telegram Premium', 'Discord Nitro', 'Spotify'],
-  },
-  {
-    id: 'currency',
-    name: 'Игровая валюта',
-    icon: 'coins',
-    action: 'Игровая валюта',
-    platforms: ['Genshin Impact', 'Roblox', 'PUBG Mobile'],
-  },
-  {
-    id: 'games',
-    name: 'Игры и ключи',
-    icon: 'key',
-    action: 'Ключ активации',
-    platforms: ['Minecraft', 'Forza Horizon', 'Stardew Valley'],
-  },
-  {
-    id: 'accounts',
-    name: 'Аккаунты',
-    icon: 'user',
-    action: 'Игровой аккаунт',
-    platforms: ['Valorant', 'Fortnite', 'World of Tanks'],
-  },
-  {
-    id: 'services',
-    name: 'Услуги',
-    icon: 'gamepad',
-    action: 'Помощь в игре',
-    platforms: ['Dota 2', 'Counter-Strike 2', 'League of Legends'],
-  },
-  {
-    id: 'gift-cards',
-    name: 'Подарочные карты',
-    icon: 'gift',
-    action: 'Подарочная карта',
-    platforms: ['Apple', 'Google Play', 'Nintendo'],
-  },
-  {
-    id: 'software',
-    name: 'Софт и сервисы',
-    icon: 'grid',
-    action: 'Лицензия',
-    platforms: ['Windows', 'Office', 'Canva'],
-  },
-] as const;
+import { CatalogListing, Offer, SellerNameResponse } from '../models/catalog/offer.model';
+import { PagedResponse } from '../models/common/paged-response.model';
 
 @Service()
 export class CatalogService {
-  // Fixed seed: identical SSR and hydration, no Math.random/Date.now.
-  private readonly offers: readonly Offer[] = Array.from({ length: 192 }, (_, index) =>
-    this.generateOffer(index),
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = environment.apiDomain;
+  private readonly categories = this.categoryPage(0).pipe(
+    expand((response) =>
+      response.page.number + 1 < response.page.totalPages
+        ? this.categoryPage(response.page.number + 1)
+        : EMPTY,
+    ),
+    reduce((all, response) => [...all, ...response.content], [] as readonly Category[]),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
 
   getCategories(): Observable<readonly Category[]> {
-    return of(
-      taxonomy.map((category) => ({
-        id: category.id,
-        name: category.name,
-        icon: category.icon,
-        offerCount: this.offers.filter((offer) => offer.categoryId === category.id).length,
-      })),
-    );
+    return this.categories;
   }
 
   getOffers(query: CatalogQuery = {}): Observable<CatalogPage> {
-    const search = (query.search ?? '').trim().toLocaleLowerCase('ru');
-    const matches = this.offers.filter(
-      (offer) =>
-        (!query.categoryId || offer.categoryId === query.categoryId) &&
-        (!search ||
-          `${offer.title} ${offer.description} ${offer.seller.name}`
-            .toLocaleLowerCase('ru')
-            .includes(search)) &&
-        (query.favoriteIds === undefined || query.favoriteIds.includes(offer.id)),
-    );
-    matches.sort((a, b) => {
-      switch (query.sort) {
-        case 'price-asc':
-          return a.price - b.price;
-        case 'price-desc':
-          return b.price - a.price;
-        case 'rating':
-          return b.rating - a.rating || b.reviewCount - a.reviewCount;
-        case 'newest':
-          return b.publishedAt - a.publishedAt;
-        default:
-          return b.sales - a.sales;
-      }
-    });
-    return of({ items: matches.slice(0, Math.max(0, query.limit ?? 12)), total: matches.length });
-  }
-
-  getSubcategories(categoryId: string): Observable<readonly Subcategory[]> {
-    const category = taxonomy.find((item) => item.id === categoryId);
-    return of(
-      category?.platforms.map((name, index) => ({
-        id: `${category.id}-${index + 1}`,
-        categoryId,
-        name,
-      })) ?? [],
-    );
+    if (query.favoriteIds !== undefined) return this.getFavorites(query);
+    const sort = {
+      'price-asc': 'price,asc',
+      'price-desc': 'price,desc',
+      newest: 'publishedAt,desc',
+    };
+    let params = new HttpParams()
+      .set('page', query.page ?? 0)
+      .set('size', 12)
+      .set('sort', sort[query.sort ?? 'newest']);
+    if (query.search?.trim()) params = params.set('q', query.search.trim());
+    if (query.categoryId) params = params.set('categoryId', query.categoryId);
+    return this.http
+      .get<PagedResponse<CatalogListing>>(`${this.baseUrl}/catalog/listings`, { params })
+      .pipe(
+        timeout(15000),
+        switchMap((response) =>
+          this.decorateOffers(response.content).pipe(
+            map((items) => ({ items, total: response.page.totalElements })),
+          ),
+        ),
+      );
   }
 
   getOffer(id: string): Observable<Offer | undefined> {
-    return of(this.offers.find((offer) => offer.id === id));
+    return this.getListing(id).pipe(
+      switchMap((listing) =>
+        listing ? this.decorateOffers([listing]).pipe(map((offers) => offers[0])) : of(undefined),
+      ),
+    );
   }
 
-  private generateOffer(index: number): Offer {
-    const category = taxonomy[index % taxonomy.length];
-    const platform =
-      category.platforms[Math.floor(index / taxonomy.length) % category.platforms.length];
-    let seed = Math.imul(index + 1701, 2654435761) >>> 0;
-    const next = () => {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    const quantity = 1 + Math.floor(next() * 12);
-    const price =
-      category.id === 'top-ups' || category.id === 'gift-cards'
-        ? Math.round(quantity * 500 * (1.03 + next() * 0.15))
-        : (10 + Math.floor(next() * 240)) * 10 - 1;
-    const variant =
-      category.id === 'subscriptions' || category.id === 'software'
-        ? `${quantity} мес.`
-        : category.id === 'top-ups' || category.id === 'gift-cards'
-          ? `${quantity * 500} ₽`
-          : category.id === 'currency'
-            ? `${quantity * 1000} ед.`
-            : `Вариант ${Math.floor(index / 24) + 1}`;
-    const sellerNumber = Math.floor(next() * 900) + 100;
-    return {
-      id: `offer-${index + 1}`,
-      categoryId: category.id,
-      title: `${platform} · ${category.action}, ${variant}`,
-      description: `${category.action} для ${platform}. ${variant}. Условия и детали выполнения уточняются у продавца до оформления заказа.`,
-      platform,
-      image: `assets/images/catalog-${category.id}.svg`,
-      price,
-      rating: Math.round((4.3 + next() * 0.7) * 10) / 10,
-      reviewCount: 10 + Math.floor(next() * 2400),
-      deliveryMinutes: [5, 15, 30, 60, 120][Math.floor(next() * 5)],
-      publishedAt: Date.UTC(2026, 0, 1) + index * 3_600_000,
-      sales: Math.floor(next() * 10000),
-      seller: { name: `player_${sellerNumber.toString(36)}` },
-    };
+  getListing(id: string): Observable<CatalogListing | undefined> {
+    return this.http
+      .get<CatalogListing>(`${this.baseUrl}/catalog/listings/${encodeURIComponent(id)}`)
+      .pipe(
+        timeout(15000),
+        catchError((error: unknown) =>
+          error instanceof HttpErrorResponse && error.status === 404
+            ? of(undefined)
+            : throwError(() => error),
+        ),
+      );
+  }
+
+  getSellerName(id: string): Observable<string> {
+    return this.http
+      .get<SellerNameResponse>(`${this.baseUrl}/sellers/${encodeURIComponent(id)}/name`)
+      .pipe(
+        timeout(15000),
+        map((seller) => seller.name),
+        catchError(() => of('Имя продавца недоступно')),
+      );
+  }
+
+  cover(categoryId?: string): string {
+    if (!categoryId) return 'assets/images/catalog-services.svg';
+    const covers = ['software', 'services', 'subscriptions', 'gift-cards'];
+    const hash = Array.from(categoryId).reduce(
+      (value, char) => (value * 31 + char.charCodeAt(0)) >>> 0,
+      0,
+    );
+    return `assets/images/catalog-${covers[hash % covers.length]}.svg`;
+  }
+
+  private categoryPage(page: number): Observable<PagedResponse<Category>> {
+    return this.http
+      .get<PagedResponse<Category>>(`${this.baseUrl}/categories`, {
+        params: { page, size: 100, sort: 'name,asc' },
+      })
+      .pipe(timeout(15000));
+  }
+
+  private decorateOffers(listings: readonly CatalogListing[]): Observable<readonly Offer[]> {
+    if (!listings.length) return of([]);
+    const ids = [...new Set(listings.map((listing) => listing.sellerId))];
+    return forkJoin(ids.map((id) => this.getSellerName(id))).pipe(
+      map((names) => {
+        const sellers = new Map(ids.map((id, index) => [id, names[index]]));
+        return listings.map((listing) => ({
+          ...listing,
+          image: this.cover(listing.categoryId),
+          sellerName: sellers.get(listing.sellerId)!,
+        }));
+      }),
+    );
+  }
+
+  private getFavorites(query: CatalogQuery): Observable<CatalogPage> {
+    const ids = query.favoriteIds ?? [];
+    if (!ids.length) return of({ items: [], total: 0 });
+    return forkJoin(ids.map((id) => this.getOffer(id))).pipe(
+      map((results) => {
+        const search = query.search?.trim().toLocaleLowerCase('ru') ?? '';
+        const matches = results.filter(
+          (offer): offer is Offer =>
+            !!offer &&
+            (!query.categoryId || offer.categoryId === query.categoryId) &&
+            (!search ||
+              `${offer.title} ${offer.description}`.toLocaleLowerCase('ru').includes(search)),
+        );
+        matches.sort((a, b) => {
+          if (query.sort === 'price-asc') return a.price - b.price;
+          if (query.sort === 'price-desc') return b.price - a.price;
+          return (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '');
+        });
+        const start = (query.page ?? 0) * 12;
+        return { items: matches.slice(start, start + 12), total: matches.length };
+      }),
+    );
   }
 }

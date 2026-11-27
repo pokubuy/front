@@ -149,6 +149,11 @@ select:focus {
   font-size: 0.875rem;
 }
 .images-panel {
+  img {
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+  }
   h2 {
     margin-bottom: 8px;
   }

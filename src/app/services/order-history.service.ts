@@ -1,44 +1,67 @@
 import { inject, Service } from '@angular/core';
-import { toObservable } from '@angular/core/rxjs-interop';
-import { map, Observable, of, switchMap } from 'rxjs';
-import { orderStatusLabels, PurchaseOrder } from '../models/orders/purchase-order.model';
-import { AuthSessionService } from './auth-session.service';
+import { HttpClient } from '@angular/common/http';
+import { forkJoin, map, Observable, of, switchMap, timeout } from 'rxjs';
+import { environment } from '../../environments/environment';
+import {
+  OrderAction,
+  OrderDirection,
+  OrderResponse,
+  PurchaseOrder,
+} from '../models/orders/purchase-order.model';
+import { PagedResponse } from '../models/common/paged-response.model';
 import { CatalogService } from './catalog.service';
 
 @Service()
 export class OrderHistoryService {
-  private readonly buyerId = toObservable(inject(AuthSessionService).accountId);
+  private readonly http = inject(HttpClient);
   private readonly catalog = inject(CatalogService);
+  private readonly url = `${environment.apiDomain}/orders`;
 
-  getMyOrders(): Observable<readonly PurchaseOrder[]> {
-    return this.buyerId.pipe(
-      switchMap((buyerId) => {
-        if (!buyerId) return of([]);
-        // A stable seed gives each mock buyer the same purchases on repeat visits.
-        const seed = Array.from(buyerId).reduce(
-          (hash, char) => (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0,
-          0,
-        );
-        const statuses = Object.keys(orderStatusLabels) as PurchaseOrder['status'][];
-        return this.catalog.getOffers({ limit: 96 }).pipe(
-          map(({ items }) => {
-            return Array.from({ length: Math.min(8, items.length) }, (_, index) => {
-              const offer = items[(seed + index * 7) % items.length];
-              const orderedAt = offer.publishedAt + (1 + ((seed + index * 17) % 220)) * 86_400_000;
+  getMyOrders(direction: OrderDirection, page: number): Observable<PagedResponse<PurchaseOrder>> {
+    return this.http
+      .get<PagedResponse<OrderResponse>>(`${this.url}/${direction}`, {
+        params: { page, size: 20, sort: 'createdAt,desc' },
+        transferCache: false,
+      })
+      .pipe(
+        timeout(15000),
+        switchMap((response) => {
+          if (!response.content.length) return of({ ...response, content: [] });
+          const listingIds = [...new Set(response.content.map((order) => order.listingId))];
+          const sellerIds = [...new Set(response.content.map((order) => order.sellerId))];
+          return forkJoin({
+            offers: forkJoin(listingIds.map((id) => this.catalog.getListing(id))),
+            names: forkJoin(sellerIds.map((id) => this.catalog.getSellerName(id))),
+          }).pipe(
+            map(({ offers, names }) => {
+              const listings = new Map(listingIds.map((id, index) => [id, offers[index]]));
+              const sellers = new Map(sellerIds.map((id, index) => [id, names[index]]));
               return {
-                id: `${seed}-${index + 1}`,
-                offerId: offer.id,
-                offerTitle: offer.title,
-                image: offer.image,
-                sellerName: offer.seller.name,
-                orderedAt: new Date(orderedAt).toISOString(),
-                total: offer.price * (1 + ((seed + index) % 3)),
-                status: statuses[(seed + index) % statuses.length],
+                ...response,
+                content: response.content.map((order) => {
+                  const offer = listings.get(order.listingId);
+                  return {
+                    ...order,
+                    offerTitle: offer?.title ?? 'УСЛУГА НЕ НАЙДЕНА',
+                    image: this.catalog.cover(offer?.categoryId),
+                    sellerName: sellers.get(order.sellerId)!,
+                    offerAvailable: !!offer,
+                  };
+                }),
               };
-            }).sort((a, b) => b.orderedAt.localeCompare(a.orderedAt));
-          }),
-        );
-      }),
-    );
+            }),
+          );
+        }),
+      );
+  }
+
+  createOrder(listingId: string): Observable<OrderResponse> {
+    return this.http.post<OrderResponse>(this.url, { listingId }).pipe(timeout(15000));
+  }
+
+  changeStatus(id: string, action: OrderAction): Observable<OrderResponse> {
+    return this.http
+      .post<OrderResponse>(`${this.url}/${encodeURIComponent(id)}/${action}`, {})
+      .pipe(timeout(15000));
   }
 }

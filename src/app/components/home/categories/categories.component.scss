@@ -4,7 +4,7 @@
 }
 .categories {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 10px;
 }
 .category {
@@ -20,7 +20,8 @@
     font-size: 0.8125rem;
     font-weight: 600;
     margin-top: 13px;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    text-align: center;
   }
   small {
     font-size: 0.6875rem;
@@ -89,7 +90,7 @@
 }
 @media (max-width: v.$compact) {
   .categories {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   }
 }
 @media (max-width: v.$mobile) {
@@ -97,6 +98,7 @@
     padding-block: 26px 30px;
   }
   .categories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .category {

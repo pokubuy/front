@@ -115,9 +115,12 @@ export class AuthComponent {
       .subscribe({
         next: () => {
           this.form.reset();
-          void this.router.navigateByUrl(
-            this.params().get('returnTo') === '/orders' ? '/orders' : '/',
-          );
+          const returnTo = this.params().get('returnTo') ?? '/';
+          const allowed =
+            ['/orders', '/seller', '/seller/new'].includes(returnTo) ||
+            /^\/seller\/[0-9a-f-]{36}\/edit$/i.test(returnTo) ||
+            /^\/\?offer=[0-9a-f-]{36}$/i.test(returnTo);
+          void this.router.navigateByUrl(allowed ? returnTo : '/');
         },
         error: (error: unknown) => this.serverError.set(this.errorMessage(error)),
       });

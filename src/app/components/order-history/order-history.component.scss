@@ -71,12 +71,12 @@ h2 a:hover {
   border-radius: 7px;
   background: v.$canvas;
   font-size: 0.8125rem;
-  &[data-status='completed'],
-  &[data-status='paid'] {
+  &[data-status='FINISHED'],
+  &[data-status='PAID'] {
     background: v.$accent-soft;
     color: v.$green;
   }
-  &[data-status='disputed'] {
+  &[data-status='DISPUTE'] {
     background: v.$error-soft;
     color: v.$error;
   }
@@ -84,6 +84,30 @@ h2 a:hover {
 .total {
   text-align: right;
   white-space: nowrap;
+}
+.order-tabs,
+.pagination,
+.order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.order-tabs {
+  margin-bottom: 20px;
+  [aria-pressed='true'] {
+    background: v.$accent-soft;
+    border-color: v.$green;
+  }
+}
+.pagination {
+  margin-top: 24px;
+}
+.order-actions {
+  grid-column: 2 / -1;
+  &:empty {
+    display: none;
+  }
 }
 .state {
   display: grid;

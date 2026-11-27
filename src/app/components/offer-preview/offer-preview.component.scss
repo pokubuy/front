@@ -1,5 +1,6 @@
 @use '../../../style/variables' as v;
 .offer-dialog {
+  overflow-wrap: anywhere;
   width: min(540px, calc(100% - 32px));
   border: 1px solid v.$line;
   border-radius: 22px;
@@ -59,4 +60,7 @@
   .offer-dialog {
     padding: 23px;
   }
+}
+.order-button {
+  margin-top: 16px;
 }

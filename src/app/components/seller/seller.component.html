@@ -7,53 +7,92 @@
         Мои услуги <span class="offer-count">{{ offers().length }}</span>
       </h1>
     </div>
-    <a class="primary-button add-button" routerLink="/seller/new">
-      <app-icon name="plus" />
-      Добавить услугу
-    </a>
+    @if (session.isSeller()) {
+      <a class="primary-button add-button" routerLink="/seller/new"
+        ><app-icon name="plus" />Добавить услугу</a
+      >
+    }
   </div>
-
-  <section class="offers" aria-label="Ваши услуги">
-    @if (offers().length) {
-      <div class="list-heading" aria-hidden="true"><span>Услуга</span><span>Цена</span></div>
-      <ul>
-        @for (offer of offers(); track offer.id) {
-          <li class="offer">
-            <span class="offer-image">
-              @if (offer.image.startsWith('data:')) {
-                <img [src]="offer.image" class="uploaded-image" alt="" />
-              } @else {
-                <img [ngSrc]="offer.image" fill alt="" />
-              }
-            </span>
-            <div class="offer-details">
-              <p class="platform">{{ offer.platform }}</p>
-              <h2>
-                <a [routerLink]="['/seller', offer.id, 'edit']">{{ offer.title }}</a>
-              </h2>
-              <p class="delivery">
-                <app-icon name="clock" />Выполнение: {{ offer.deliveryMinutes }} мин.
-              </p>
-            </div>
-            <div class="offer-actions">
-              <p class="price">{{ offer.price | currency: 'RUB' : 'symbol' : '1.0-2' : 'ru' }}</p>
-              <a
-                class="edit-link"
-                [routerLink]="['/seller', offer.id, 'edit']"
-                [attr.aria-label]="'Изменить услугу: ' + offer.title"
-                >Изменить</a
-              >
-            </div>
-          </li>
-        }
-      </ul>
-    } @else {
-      <div class="empty-state">
-        <span class="empty-icon"><app-icon name="bag" /></span>
-        <h2>Пока нет услуг</h2>
-        <p>Здесь появятся ваши предложения.</p>
+  @if (!session.authenticated()) {
+    <div class="empty-state">
+      <p>Войдите в аккаунт продавца.</p>
+      <a class="primary-button" routerLink="/auth/login" [queryParams]="{ returnTo: '/seller' }"
+        >Войти</a
+      >
+    </div>
+  } @else if (!session.isSeller()) {
+    <p class="empty-state">Кабинет доступен аккаунту продавца.</p>
+  } @else {
+    @if (error()) {
+      <div class="empty-state" role="alert">
+        <p>{{ error() }}</p>
+        <button
+          class="secondary-button"
+          (click)="reload.set(reload() + 1)"
+          [disabled]="!!pending()"
+        >
+          Обновить список
+        </button>
       </div>
     }
-  </section>
+    <section class="offers" aria-label="Ваши услуги" [attr.aria-busy]="loading()">
+      @if (loading()) {
+        <p class="empty-state" role="status">Загружаем услуги…</p>
+      } @else if (offers().length) {
+        <ul>
+          @for (offer of offers(); track offer.id) {
+            <li class="offer">
+              <span class="offer-image"
+                ><img ngSrc="assets/images/catalog-services.svg" fill alt=""
+              /></span>
+              <div class="offer-details">
+                <p class="platform">{{ statuses[offer.status] }}</p>
+                <h2>{{ offer.title }}</h2>
+                <p class="delivery">
+                  <app-icon name="clock" />Выполнение {{ offer.executionDays }} дн.
+                </p>
+              </div>
+              <div class="offer-actions">
+                <p class="price">{{ offer.price | currency: 'RUB' : 'symbol' : '1.0-2' : 'ru' }}</p>
+                @if (offer.status === 'DRAFT' || offer.status === 'REJECTED') {
+                  <a class="edit-link" [routerLink]="['/seller', offer.id, 'edit']">Изменить</a>
+                  <button
+                    class="secondary-button"
+                    [disabled]="!!pending()"
+                    (click)="changeStatus(offer.id, 'submit')"
+                  >
+                    На модерацию
+                  </button>
+                }
+                @if (offer.status === 'ACTIVE') {
+                  <button
+                    class="secondary-button"
+                    [disabled]="!!pending()"
+                    (click)="changeStatus(offer.id, 'pause')"
+                  >
+                    Приостановить
+                  </button>
+                }
+                @if (offer.status === 'PAUSED') {
+                  <button
+                    class="secondary-button"
+                    [disabled]="!!pending()"
+                    (click)="changeStatus(offer.id, 'resume')"
+                  >
+                    На повторную модерацию
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      } @else if (!error()) {
+        <div class="empty-state">
+          <h2>Пока нет услуг</h2>
+          <p>Здесь появятся ваши предложения.</p>
+        </div>
+      }
+    </section>
+  }
 </main>
 <app-site-footer />

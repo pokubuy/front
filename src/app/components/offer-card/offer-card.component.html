@@ -10,10 +10,10 @@
       } @else {
         <img [ngSrc]="offer().image" width="400" height="240" alt="" />
       }
-      <span class="cover-caption">{{ offer().platform }}</span>
+      <span class="cover-caption">{{ offer().categoryName }}</span>
       <span class="cover-note">DIGITAL COLLECTION</span>
     </button>
-    <span class="delivery"><app-icon name="bolt" />{{ offer().deliveryMinutes }} мин</span>
+    <span class="delivery"><app-icon name="clock" />{{ offer().executionDays }} дн.</span>
     <button
       class="favorite"
       [class.selected]="favorite()"
@@ -26,20 +26,16 @@
   </div>
   <div class="content">
     <div class="seller">
-      <span class="avatar">{{ offer().seller.name.slice(-2).toUpperCase() }}</span>
-      <span>{{ offer().seller.name }}</span>
+      <span class="avatar">{{ offer().sellerName.slice(0, 2).toUpperCase() }}</span>
+      <span>{{ offer().sellerName }}</span>
     </div>
     <h3>
       <button (click)="openOffer.emit(offer())">{{ offer().title }}</button>
     </h3>
-    <div class="rating">
-      <app-icon name="star" /><strong>{{ offer().rating | number: '1.1-1' : 'ru' }}</strong
-      ><span>({{ offer().reviewCount | number: '1.0-0' : 'ru' }})</span>
-    </div>
     <div class="card-bottom">
-      <strong>{{ offer().price | currency: 'RUB' : 'symbol' : '1.0-0' : 'ru' }}</strong><span
-        >за предложение</span
-      >
+      <strong>{{
+        offer().price | currency: offer().currency : 'symbol' : '1.0-2' : 'ru'
+      }}</strong><span>за предложение</span>
     </div>
   </div>
 </article>

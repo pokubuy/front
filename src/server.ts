@@ -6,23 +6,50 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
+import { request as httpRequest } from 'node:http';
+import { request as httpsRequest } from 'node:https';
+import { environment } from './environments/environment';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
 
-/**
- * Example Express Rest API endpoints can be defined here.
- * Uncomment and define endpoints as necessary.
- *
- * Example:
- * ```ts
- * app.get('/api/{*splat}', (req, res) => {
- *   // Handle API request
- * });
- * ```
- */
+const apiTarget = new URL(environment.apiProxyTarget);
+const sendRequest = apiTarget.protocol === 'https:' ? httpsRequest : httpRequest;
+
+app.use(environment.apiDomain, (req, res) => {
+  const headers = { ...req.headers, host: apiTarget.host };
+  // CORS terminates at this same-origin proxy. Keep the caller's Bearer token.
+  delete headers.origin;
+  delete headers.connection;
+  const upstream = sendRequest(
+    apiTarget,
+    {
+      method: req.method,
+      path: req.url,
+      headers,
+    },
+    (response) => {
+      res.writeHead(response.statusCode ?? 502, response.headers);
+      response.on('error', () => res.destroy());
+      response.pipe(res);
+    },
+  );
+
+  upstream.on('error', () => {
+    if (res.destroyed) return;
+    if (res.headersSent) {
+      res.destroy();
+    } else {
+      res.status(502).json({ message: 'Сервис временно недоступен.' });
+    }
+  });
+  upstream.setTimeout(15000, () => upstream.destroy(new Error('API proxy timeout')));
+  req.on('aborted', () => upstream.destroy());
+  res.on('close', () => upstream.destroy());
+  req.pipe(upstream);
+});
 
 /**
  * Serve static files from /browser
@@ -41,9 +68,7 @@ app.use(
 app.use((req, res, next) => {
   angularApp
     .handle(req)
-    .then((response) =>
-      response ? writeResponseToNodeResponse(response, res) : next(),
-    )
+    .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
 });
 

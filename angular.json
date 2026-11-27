@@ -36,7 +36,9 @@
             "server": "src/main.server.ts",
             "outputMode": "server",
             "security": {
-              "allowedHosts": []
+              "allowedHosts": [
+                "filly-glowing-loosely.ngrok-free.app"
+              ]
             },
             "ssr": {
               "entry": "src/server.ts"
@@ -68,6 +70,11 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "allowedHosts": [
+              "filly-glowing-loosely.ngrok-free.app"
+            ]
+          },
           "configurations": {
             "production": {
               "buildTarget": "pokubuy-front:build:production"

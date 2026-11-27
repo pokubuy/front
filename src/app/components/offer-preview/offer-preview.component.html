@@ -19,20 +19,16 @@
     <dl>
       <div>
         <dt>Продавец</dt>
-        <dd>{{ offer.seller.name }}</dd>
-      </div>
-      <div>
-        <dt>Рейтинг</dt>
-        <dd>{{ offer.rating | number: '1.1-1' : 'ru' }} · {{ offer.reviewCount }} отзывов</dd>
+        <dd>{{ offer.sellerName }}</dd>
       </div>
       <div>
         <dt>Срок выполнения</dt>
-        <dd>{{ offer.deliveryMinutes }} мин</dd>
+        <dd>{{ offer.executionDays }} дн.</dd>
       </div>
       <div>
         <dt>Стоимость</dt>
         <dd class="dialog-price">
-          {{ offer.price | currency: 'RUB' : 'symbol' : '1.0-0' : 'ru' }}
+          {{ offer.price | currency: offer.currency : 'symbol' : '1.0-2' : 'ru' }}
         </dd>
       </div>
     </dl>
@@ -43,6 +39,24 @@
     >
       <app-icon name="heart" />{{ favorite() ? 'Убрать из избранного' : 'В избранное' }}
     </button>
-    <p class="preview-note">Это демонстрационное предложение. Оформление заказа пока недоступно.</p>
+    @if (error()) {
+      <p class="preview-note" role="alert">{{ error() }}</p>
+    }
+    @if (offer.sellerId === session.accountId()) {
+      <p class="preview-note">Это ваша услуга.</p>
+    } @else if (offer.quantityAvailable <= 0) {
+      <p class="preview-note">Предложения закончились.</p>
+    } @else {
+      <button class="primary-button order-button" [disabled]="pending()" (click)="createOrder()">
+        {{
+          pending()
+            ? 'Создаём заказ…'
+            : session.authenticated()
+              ? 'Оформить заказ'
+              : 'Войти и заказать'
+        }}
+      </button>
+      <p class="preview-note">Оплата доступна в разделе «Мои заказы» после оформления.</p>
+    }
   }
 </dialog>

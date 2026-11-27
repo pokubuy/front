@@ -10,6 +10,12 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const publicEndpoints = ['login', 'clients', 'sellers', 'renew'];
   if (
     !path.startsWith(`${api}/`) ||
+    (request.method === 'GET' &&
+      (path === `${api}/categories` ||
+        path.startsWith(`${api}/categories/`) ||
+        path === `${api}/catalog/listings` ||
+        path.startsWith(`${api}/catalog/listings/`) ||
+        (path.startsWith(`${api}/sellers/`) && path.endsWith('/name')))) ||
     publicEndpoints.some((endpoint) => path === `${api}/users/${endpoint}`)
   )
     return next(request);

@@ -3,45 +3,144 @@
   <h1>Мои заказы</h1>
   @if (!session.authenticated()) {
     <div class="state">
-      <p>Войдите, чтобы посмотреть свои покупки.</p>
+      <p>Войдите, чтобы посмотреть свои заказы.</p>
       <a class="primary-button" routerLink="/auth/login" [queryParams]="{ returnTo: '/orders' }"
         >Войти</a
       >
     </div>
-  } @else if (orders(); as purchases) {
-    @if (purchases.length) {
-      <ol class="orders" aria-label="Покупки от новых к старым">
-        @for (order of purchases; track order.id) {
+  } @else {
+    @if (session.isSeller()) {
+      <nav class="order-tabs" aria-label="Заказы">
+        <button
+          class="secondary-button"
+          [attr.aria-pressed]="direction() === 'outgoing'"
+          (click)="selectDirection('outgoing')"
+          [disabled]="!!pending()"
+        >
+          Покупки
+        </button>
+        <button
+          class="secondary-button"
+          [attr.aria-pressed]="direction() === 'incoming'"
+          (click)="selectDirection('incoming')"
+          [disabled]="!!pending()"
+        >
+          Продажи
+        </button>
+      </nav>
+    }
+    @if (error()) {
+      <div class="state" role="alert">
+        <p>{{ error() }}</p>
+        <button
+          class="secondary-button"
+          [disabled]="!!pending()"
+          (click)="reload.set(reload() + 1)"
+        >
+          Обновить список
+        </button>
+      </div>
+    }
+    @if (loading()) {
+      <p class="state" role="status">Загружаем заказы…</p>
+    } @else if (orders().length) {
+      <ol class="orders" aria-label="Заказы от новых к старым">
+        @for (order of orders(); track order.id) {
           <li>
             <span class="cover"><img [ngSrc]="order.image" fill alt="" /></span>
             <div class="details">
-              <time [attr.datetime]="order.orderedAt">{{
-                order.orderedAt | date: 'd MMMM y' : 'UTC' : 'ru'
+              <time [attr.datetime]="order.createdAt">{{
+                order.createdAt | date: 'd MMMM y, HH:mm' : undefined : 'ru'
               }}</time>
               <h2>
-                <a routerLink="/" [queryParams]="{ offer: order.offerId }">{{
-                  order.offerTitle
-                }}</a>
+                @if (order.offerAvailable) {
+                  <a routerLink="/" [queryParams]="{ offer: order.listingId }">{{
+                    order.offerTitle
+                  }}</a>
+                } @else {
+                  {{ order.offerTitle }}
+                }
               </h2>
-              <p class="seller">Продавец · {{ order.sellerName }}</p>
+              @if (direction() === 'outgoing') {
+                <p class="seller">Продавец · {{ order.sellerName }}</p>
+              }
+              <p class="seller">Заказ {{ order.id }}</p>
             </div>
             <span class="status" [attr.data-status]="order.status">{{
               statusLabels[order.status]
             }}</span>
             <strong class="total">{{
-              order.total | currency: 'RUB' : 'symbol' : '1.0-2' : 'ru'
+              order.totalAmount | currency: 'RUB' : 'symbol' : '1.0-2' : 'ru'
             }}</strong>
+            <div class="order-actions">
+              @if (direction() === 'outgoing' && order.status === 'PENDING_PAYMENT') {
+                <button
+                  class="primary-button"
+                  [disabled]="!!pending()"
+                  (click)="changeStatus(order, 'pay')"
+                >
+                  Оплатить
+                </button>
+              }
+              @if (direction() === 'outgoing' && order.status === 'COMPLETED_BY_SELLER') {
+                <button
+                  class="primary-button"
+                  [disabled]="!!pending()"
+                  (click)="changeStatus(order, 'confirm')"
+                >
+                  Подтвердить получение
+                </button>
+              }
+              @if (direction() === 'incoming' && order.status === 'PAID') {
+                <button
+                  class="primary-button"
+                  [disabled]="!!pending()"
+                  (click)="changeStatus(order, 'accept')"
+                >
+                  Принять заказ
+                </button>
+              }
+              @if (direction() === 'incoming' && order.status === 'IN_PROGRESS') {
+                <button
+                  class="primary-button"
+                  [disabled]="!!pending()"
+                  (click)="changeStatus(order, 'complete')"
+                >
+                  Услуга оказана
+                </button>
+              }
+              @if (pending() === order.id) {
+                <span role="status">Выполняем…</span>
+              }
+            </div>
           </li>
         }
       </ol>
-    } @else {
+    } @else if (!error()) {
       <div class="state">
-        <p>У вас пока нет заказов.</p>
+        <p>Здесь пока нет заказов.</p>
         <a class="primary-button" routerLink="/" fragment="catalog">Перейти в каталог</a>
       </div>
     }
-  } @else {
-    <p class="state" role="status">Загружаем заказы…</p>
+    @if (totalPages() > 1) {
+      <nav class="pagination" aria-label="Страницы заказов">
+        <button
+          class="secondary-button"
+          [disabled]="page() === 0 || !!pending()"
+          (click)="page.set(page() - 1)"
+        >
+          Назад
+        </button>
+        <span>Страница {{ page() + 1 }} из {{ totalPages() }}</span>
+        <button
+          class="secondary-button"
+          [disabled]="page() + 1 >= totalPages() || !!pending()"
+          (click)="page.set(page() + 1)"
+        >
+          Далее
+        </button>
+      </nav>
+    }
   }
 </main>
 <app-site-footer />

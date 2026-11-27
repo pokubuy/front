@@ -1,20 +1,22 @@
 <section class="categories-section" id="categories" aria-labelledby="categories-title">
   <div class="section-heading">
-    <h2 id="categories-title">Что ищем сегодня?</h2>
-    <a href="#catalog" (click)="categoryChange.emit('')">Весь каталог <app-icon name="grid" /></a>
+    <h2 id="categories-title">{{ parent()?.name ?? 'Что ищем сегодня?' }}</h2>
+    <button class="secondary-button" (click)="categoryChange.emit('')">
+      {{ parent() ? 'Все категории' : 'Весь каталог' }} <app-icon name="grid" />
+    </button>
   </div>
   <div class="categories">
-    @for (category of categories(); track category.id) {
+    @for (category of visibleCategories(); track category.id) {
       <button
         class="category"
         [class.active]="categoryId() === category.id"
         [attr.aria-pressed]="categoryId() === category.id"
-        (click)="categoryChange.emit(categoryId() === category.id ? '' : category.id)"
+        (click)="categoryChange.emit(category.id)"
       >
         <span class="category-icon" [class]="'category-icon tone-' + $index"
-          ><app-icon [name]="category.icon"
+          ><app-icon name="grid"
         /></span>
-        <span>{{ category.name }}</span><small>{{ category.offerCount }} предложения</small>
+        <span>{{ category.name }}</span>
       </button>
     }
   </div>

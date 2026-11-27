@@ -7,7 +7,21 @@
     <p>Расскажите о предложении и укажите условия выполнения.</p>
   </header>
 
-  @if (loading()) {
+  @if (!session.authenticated()) {
+    <div class="message-panel">
+      <p>Войдите в аккаунт продавца.</p>
+      <a
+        class="primary-button"
+        routerLink="/auth/login"
+        [queryParams]="{ returnTo: offerId() ? '/seller/' + offerId() + '/edit' : '/seller/new' }"
+        >Войти</a
+      >
+    </div>
+  } @else if (!session.isSeller()) {
+    <p class="message-panel">Создание и изменение услуг доступно продавцам.</p>
+  } @else if (loadError()) {
+    <p class="message-panel" role="alert">{{ loadError() }}</p>
+  } @else if (loading()) {
     <p role="status" class="message-panel">Загружаем услугу…</p>
   } @else if (notFound()) {
     <section class="message-panel">
@@ -15,7 +29,12 @@
       <p>{{ error() || 'Проверьте ссылку или выберите услугу в своём кабинете.' }}</p>
       <a class="secondary-button" routerLink="/seller">К моим услугам</a>
     </section>
+  } @else if (!editable()) {
+    <p class="message-panel">Редактировать можно черновик или отклонённую услугу.</p>
   } @else {
+    @if (offer()?.rejectionReason) {
+      <p class="save-error">Причина отклонения — {{ offer()?.rejectionReason }}</p>
+    }
     <form #editorForm class="editor-grid" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <section class="panel fields-panel" aria-labelledby="details-title">
         <h2 id="details-title">Об услуге</h2>
@@ -25,7 +44,7 @@
             id="offer-title"
             type="text"
             formControlName="title"
-            maxlength="120"
+            maxlength="200"
             placeholder="Например, помощь с настройкой сервера"
             required
             [attr.aria-invalid]="!!fieldError('title')"
@@ -39,7 +58,7 @@
             id="offer-description"
             formControlName="description"
             rows="6"
-            maxlength="5000"
+            maxlength="10000"
             placeholder="Что входит в услугу и что понадобится от покупателя"
             required
             [attr.aria-invalid]="!!fieldError('description')"
@@ -55,10 +74,10 @@
             <div class="select-wrap">
               <select
                 id="offer-category"
-                formControlName="categoryId"
-                (change)="form.controls.subcategoryId.setValue('')"
+                formControlName="parentId"
+                (change)="form.controls.categoryId.setValue('')"
                 required
-                [attr.aria-invalid]="!!fieldError('categoryId')"
+                [attr.aria-invalid]="!!fieldError('parentId')"
                 aria-describedby="category-error"
               >
                 <option value="">Выберите категорию</option>
@@ -68,7 +87,7 @@
               ><app-icon name="chevron" />
             </div>
             <p id="category-error" class="field-error" aria-live="polite">
-              {{ fieldError('categoryId') }}
+              {{ fieldError('parentId') }}
             </p>
           </div>
           <div class="field">
@@ -76,9 +95,9 @@
             <div class="select-wrap">
               <select
                 id="offer-subcategory"
-                formControlName="subcategoryId"
+                formControlName="categoryId"
                 required
-                [attr.aria-invalid]="!!fieldError('subcategoryId')"
+                [attr.aria-invalid]="!!fieldError('categoryId')"
                 aria-describedby="subcategory-error"
               >
                 <option value="">
@@ -92,7 +111,7 @@
               ><app-icon name="chevron" />
             </div>
             <p id="subcategory-error" class="field-error" aria-live="polite">
-              {{ fieldError('subcategoryId') }}
+              {{ fieldError('categoryId') }}
             </p>
           </div>
         </div>
@@ -106,7 +125,7 @@
               type="number"
               formControlName="price"
               min="0.01"
-              max="10000000"
+              max="9999999999.99"
               step="0.01"
               inputmode="decimal"
               placeholder="0,00"
@@ -121,66 +140,59 @@
             <input
               id="offer-quantity"
               type="number"
-              formControlName="quantity"
-              min="1"
-              max="1000000"
+              formControlName="quantityAvailable"
+              min="0"
+              max="999999"
               step="1"
               inputmode="numeric"
               required
-              [attr.aria-invalid]="!!fieldError('quantity')"
+              [attr.aria-invalid]="!!fieldError('quantityAvailable')"
               aria-describedby="quantity-error"
             />
             <p id="quantity-error" class="field-error" aria-live="polite">
-              {{ fieldError('quantity') }}
+              {{ fieldError('quantityAvailable') }}
             </p>
           </div>
         </div>
         <div class="field delivery-field">
-          <label for="offer-delivery">Срок выполнения, мин.</label>
+          <label for="offer-delivery">Срок выполнения, дней</label>
           <input
             id="offer-delivery"
             type="number"
-            formControlName="deliveryMinutes"
+            formControlName="executionDays"
             min="1"
-            max="525600"
+            max="365"
             step="1"
             inputmode="numeric"
             required
-            [attr.aria-invalid]="!!fieldError('deliveryMinutes')"
+            [attr.aria-invalid]="!!fieldError('executionDays')"
             aria-describedby="delivery-hint delivery-error"
           />
-          <p id="delivery-hint" class="field-hint">Сколько времени потребуется на выполнение услуги.</p>
+          <p id="delivery-hint" class="field-hint">
+            Сколько времени потребуется на выполнение услуги.
+          </p>
           <p id="delivery-error" class="field-error" aria-live="polite">
-            {{ fieldError('deliveryMinutes') }}
+            {{ fieldError('executionDays') }}
           </p>
         </div>
       </section>
 
       <aside class="panel images-panel" aria-labelledby="images-title">
-        <h2 id="images-title">Изображения</h2>
-        <p class="panel-description">Первое изображение станет обложкой услуги.</p>
-        <app-offer-images
-          [(images)]="images"
-          [disabled]="pending()"
-          (busyChange)="imagePending.set($event)"
+        <h2 id="images-title">Обложка</h2>
+        <img
+          [ngSrc]="catalog.cover(selectedCategoryId())"
+          width="400"
+          height="240"
+          alt="Обложка категории"
         />
-        <p class="image-hint">Если не добавлять фото, используем обложку категории.</p>
       </aside>
 
       <div class="form-actions">
         @if (error()) {
           <p class="save-error" role="alert">{{ error() }}</p>
         }
-        <button class="primary-button" type="submit" [disabled]="pending() || imagePending()">
-          {{
-            pending()
-              ? 'Сохраняем…'
-              : imagePending()
-                ? 'Обрабатываем изображения…'
-                : offerId()
-                  ? 'Сохранить изменения'
-                  : 'Добавить услугу'
-          }}
+        <button class="primary-button" type="submit" [disabled]="pending()">
+          {{ pending() ? 'Сохраняем…' : offerId() ? 'Сохранить изменения' : 'Сохранить черновик' }}
         </button>
         <a class="secondary-button" routerLink="/seller">Отмена</a>
       </div>
